@@ -1,5 +1,5 @@
 export const musicTracks=[{id:'none',name:'Không dùng nhạc',description:'Giữ nguyên lời đọc'},{id:'news',name:'Nhịp bản tin',description:'Tiết tấu gọn, nền trầm nhẹ'},{id:'pulse',name:'Chuyển động',description:'Nhịp điện tử đều, năng động'},{id:'ambient',name:'Góc nhìn',description:'Âm nền mềm, chậm và thoáng'},{id:'upload',name:'Nhạc của bạn',description:'Tải MP3, WAV, M4A từ thiết bị'}];
-export function musicEnvelope(time:number,duration:number){return Math.max(0,Math.min(1,time/1.2,(duration-time)/1.8));}
+export function musicEnvelope(time:number,duration:number){return Math.max(0,Math.min(1,time/1.2,(duration-time)/2));}
 export function mixChannels(voice:Float32Array[]|null,voiceRate:number,music:Float32Array[]|null,musicRate:number,duration:number,volume:number,duck:boolean,loop:boolean,rate=44100){
  const count=Math.max(1,Math.ceil(duration*rate));const channels=Math.max(1,Math.min(2,Math.max(voice?.length||0,music?.length||0)));const out=Array.from({length:channels},()=>new Float32Array(count));const musicLength=music?.[0]?.length||0;let peak=0,envelope=0;
  for(let i=0;i<count;i++){
