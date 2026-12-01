@@ -15,5 +15,5 @@ export function validateIntro(raw:unknown):IntroConfig{const value=raw as IntroC
 export function moveIntro(config:IntroConfig,from:number,to:number){const clips=[...config.clips];if(from<0||to<0||from>=clips.length||to>=clips.length)return config;clips.splice(to,0,clips.splice(from,1)[0]);return {...config,clips};}
 
 
-export function frameRequest(data:{intro?:IntroConfig;pictures:Picture[];scenes:Scene[]},time:number){const offset=introSeconds(data.intro);return time<offset?{...introMedia(data.intro,data.pictures),time}:{pictures:data.pictures,scenes:data.scenes,time:Math.max(0,time-offset)};}
+export function frameRequest(data:{intro?:IntroConfig;pictures:Picture[];scenes:Scene[]},time:number){const offset=introSeconds(data.intro);time=Math.min(time,Math.max(0,offset+data.scenes.reduce((sum,scene)=>sum+scene.duration,0)-.001));return time<offset?{...introMedia(data.intro,data.pictures),time}:{pictures:data.pictures,scenes:data.scenes,time:Math.max(0,time-offset)};}
 export function shiftCues<T extends {start:number;end:number;words?:{start:number;end:number}[]}>(cues:T[],offset:number):T[]{return cues.map(cue=>({...cue,start:cue.start+offset,end:cue.end+offset,words:cue.words?.map(word=>({...word,start:word.start+offset,end:word.end+offset}))}));}
