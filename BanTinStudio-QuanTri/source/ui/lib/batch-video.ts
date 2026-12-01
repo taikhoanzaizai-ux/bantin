@@ -18,7 +18,7 @@ export function normalizeBatchVoices(raw:unknown):BatchVoices{
   const v=item as BatchVoice;if(!v||!['shared','vieneu','upload'].includes(v.mode))continue;
   if(v.audio&&(!/^data:audio\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/.test(v.audio)))throw Error('Lời đọc riêng không hợp lệ.');
   
-  if(v.script!==undefined&&typeof v.script!=='string')throw Error('Kịch bản riêng phải là văn bản.');if(v.title!==undefined&&(typeof v.title!=='string'||v.title.length>120))throw Error('Tiêu đề riêng tối đa 120 ký tự.');
+  if(v.script!==undefined&&typeof v.script!=='string')throw Error('Kịch bản riêng phải là văn bản.');if(v.title!==undefined&&(typeof v.title!=='string'))throw Error('Tiêu đề riêng phải là văn bản.');
   const text=normalizeTemplateText(v.text);textBytes+=JSON.stringify(text||{}).length;if(textBytes>80e6)throw Error('Tổng font và chữ riêng vượt giới hạn dự án.');
   result[id]={text,footer:normalizeTemplateFooter(v.footer),scriptMode:v.scriptMode==='custom'?'custom':'shared',script:v.script,title:v.title,mode:v.scriptMode==='custom'&&v.mode==='shared'?'vieneu':v.mode,voice:String(v.voice||'').slice(0,200),speed:Number.isFinite(v.speed)?Math.max(.75,Math.min(1.5,v.speed)):1,audio:v.audio,name:typeof v.name==='string'?v.name.slice(0,200):undefined,generatedKey:typeof v.generatedKey==='string'?v.generatedKey:undefined};
  }return result;
