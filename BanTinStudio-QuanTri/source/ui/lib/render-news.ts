@@ -36,6 +36,8 @@ function drawCaptions(c:CanvasRenderingContext2D,data:RenderData,time:number,W:n
  const style=(data.textStyles||defaultTextStyles()).caption,mode=data.captionMode||(style.highlight?'highlight':'line'),display=captionDisplay(cue,time,mode);drawStyledText(c,display.text,{...style,colorRanges:displayColorRanges(cue.text,display.text,cue.colorRanges,display.offset),highlight:mode==='highlight'},W,H,display.highlightWord);
 }
 export function drawFrame(canvas:HTMLCanvasElement,time:number,data:RenderData){
+ const contentEnd=data.scenes.reduce((sum,scene)=>sum+scene.duration,0)+introSeconds(data.intro);if(data.scenes.length&&time>=contentEnd){time=Math.max(0,contentEnd-.001);data={...data,captions:false};}
+
  if(introAt(data.intro,time)){
   const config=resolvedIntro(data.intro!,data.pictures),specific=!!config.footerId&&!['inherit','off'].includes(config.footerId),showFooter=config.footerId!=='off';
   const appearance:RenderData={...data,...(specific?data.introTemplate:{}),aspect:data.aspect,footerMode:'full'};
@@ -88,7 +90,7 @@ export async function exportVideo(data:RenderData,audio:AudioBuffer|null,width:n
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
  const video=new m.CanvasSource(canvas,{codec:mp4?'avc':'vp9',quality:new m.Quality({bitrate:Math.max(width,height)>=1920?6e6:3e6})});output.addVideoTrack(video,{frameRate:25});
  const sound=audio?new m.AudioBufferSource({codec:mp4?'aac':'opus',quality:new m.Quality({bitrate:128e3})}):null;if(sound)output.addAudioTrack(sound);
- const duration=data.scenes.reduce((a,s)=>a+s.duration,0)+introSeconds(data.intro);const frames=Math.ceil(duration*25);
+ const duration=data.scenes.reduce((a,s)=>a+s.duration,0)+introSeconds(data.intro)+2;const frames=Math.ceil(duration*25);
  const decoder=new VideoFrames(25,1920);
  try{await output.start();if(sound&&audio){await sound.add(audio);sound.close();}
  for(let f=0;f<frames;f++){if((globalThis as typeof globalThis & {__BTS_DESKTOP_ACTIVE__?:boolean}).__BTS_DESKTOP_ACTIVE__===false||performance.now()>=((globalThis as typeof globalThis & {__BTS_DESKTOP_DEADLINE__?:number}).__BTS_DESKTOP_DEADLINE__??Infinity))throw new Error('Bản quyền chưa hoạt động hoặc bộ chạy đã đóng.');if(signal.aborted)throw new Error('Đã dừng xuất video.');const request=frameRequest(data,f/25),videoFrames=await decoder.frames(request.pictures,request.scenes,request.time);drawFrame(canvas,f/25,{...data,videoFrames});await video.add(f/25,Math.min(1/25,duration-f/25));if(f%10===0){onProgress(f/frames);await new Promise(r=>setTimeout(r,0));}}
