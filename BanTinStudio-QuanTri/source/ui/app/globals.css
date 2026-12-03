@@ -62,3 +62,11 @@
 @media(max-width:520px){.article-image-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.article-importer{padding:12px}}
 
 .color-text-input{display:flex;flex-direction:column;gap:7px;min-width:0;width:100%}.color-text-input textarea{min-height:66px;width:100%;resize:vertical}.selection-colors{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;font-weight:400}.selection-colors label{display:flex;align-items:center;gap:7px}.selection-colors input[type=color]{width:36px;height:28px;padding:2px;cursor:pointer}.selection-colors small{width:100%;opacity:.75}.selection-colors button:disabled,.selection-colors input:disabled{opacity:.4;cursor:default}.colored-text-sample{white-space:pre-wrap;overflow-wrap:anywhere;background:#12202f;border-radius:7px;padding:9px 12px;font-size:15px;line-height:1.5;font-weight:600;max-height:160px;overflow:auto}
+
+/* Keep the result visible while editing a long media list. */
+@media(min-width:721px){
+ .work-grid>.preview-column{position:sticky;top:16px;align-self:start;max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-bottom:12px}
+ .work-grid>.preview-column .preview-stage:not(.landscape),
+ .work-grid>.preview-column .template-live-stage.portrait{width:min(100%,calc((100dvh - 330px)*.5625));margin-left:auto;margin-right:auto}
+ .work-grid>.preview-column .template-live-stage.landscape{max-height:calc(100dvh - 330px)}
+}
