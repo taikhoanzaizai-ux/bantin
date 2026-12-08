@@ -8,12 +8,10 @@ export function splitScript(text: string, pictures: string[] = []): Scene[] {
     const words = sentence.trim().split(/\s+/);
     for(let i=0;i<words.length;i+=40) chunks.push(words.slice(i,i+40).join(' '));
   }
-  return chunks.filter(Boolean).map((text,i)=>({id: `scene-${i}`, text, imageId: pictures.length ? pictures[i%pictures.length] : '', duration: Math.max(2, text.split(/\s+/).length/3.2)}));
+  return chunks.filter(Boolean).map((text,i)=>({id: `scene-${i}`, text, imageId: pictures.length ? pictures[i%pictures.length] : '', duration: Math.max(i===0?8:5, text.split(/\s+/).length/3.2)}));
 }
-export function fitTiming(scenes: Scene[], duration: number): Scene[] {
-  const sum = scenes.reduce((a,s)=>a+s.text.split(/\s+/).length,0);
-  return scenes.map(s=>({...s, duration: duration*s.text.split(/\s+/).length/Math.max(1,sum)}));
-}
+export function minimumSceneTiming(scenes:Scene[],duration:number):Scene[]{if(!scenes.length)return [];if(!Number.isFinite(duration)||duration<=0)throw Error('Thời lượng lời đọc không hợp lệ.');const budget=Math.max(8,duration),result=scenes.map(s=>({...s})),weight=(s:Scene)=>Math.max(1,String(s.text||'').trim().split(/\s+/).filter(Boolean).length);while(result.length>1&&8+5*(result.length-1)>budget+1e-9){let index=0,best=Infinity;for(let i=0;i<result.length-1;i++){const size=weight(result[i])+weight(result[i+1]);if(size<best){best=size;index=i;}}result.splice(index,2,{...result[index],text:[result[index].text,result[index+1].text].filter(Boolean).join(' ')});}let pending=result.map((s,i)=>i),remaining=budget;const durations=result.map(()=>0);while(pending.length){const sum=pending.reduce((n,i)=>n+weight(result[i]),0),fixed=pending.filter(i=>remaining*weight(result[i])/sum<(i===0?8:5));if(!fixed.length){for(const i of pending)durations[i]=remaining*weight(result[i])/sum;break;}for(const i of fixed){durations[i]=i===0?8:5;remaining-=durations[i];}pending=pending.filter(i=>!fixed.includes(i));}return result.map((s,i)=>({...s,duration:durations[i]}));}
+export function fitTiming(scenes:Scene[],duration:number):Scene[]{return minimumSceneTiming(scenes,duration);}
 export function positionAt(scenes: Scene[], time: number) {
   let start=0;
   for(let i=0;i<scenes.length;i++) {
