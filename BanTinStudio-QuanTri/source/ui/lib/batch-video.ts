@@ -1,3 +1,4 @@
+import {matchSceneMedia} from './smart-scenes.mjs';
 import {normalizeTemplateFooter,type TemplateFooter} from './template-footer';
 import {normalizeTemplateText,type TemplateText} from './template-text';
 import type {Picture,Scene} from './news';
@@ -24,7 +25,7 @@ export function normalizeBatchVoices(raw:unknown):BatchVoices{
  }return result;
 }
 // Scene floors apply to shared and per-template narration.
-export function narrationScenes(scenes:Scene[],seconds:number,intro:number){return fitTiming(scenes,seconds-intro);}
+export function narrationScenes(scenes:Scene[],seconds:number,intro:number,cues:import('./captions').CaptionCue[]=[]){return fitTiming(scenes,seconds-intro,cues);}
 function unusedPrefix(size:number,length:number,used:Set<string>):number[]|null{
  const prefix:number[]=[];function visit():number[]|null{if(prefix.length===length)return used.has(prefix.join(','))?null:[...prefix];for(let i=0;i<size;i++)if(!prefix.includes(i)){prefix.push(i);const found=visit();if(found)return found;prefix.pop();}return null;}return visit();
 }
@@ -33,7 +34,7 @@ export function batchVisuals(pictures:Picture[],scenes:Scene[],intro:IntroConfig
  return Array.from({length:count},(_,index)=>{
   const activeScenes=perVideoScenes?.[index]||scenes,visible=Math.min(activeScenes.length,pictures.length);let order=shuffledMedia(pictures.map((_,i)=>i),random),key=order.slice(0,visible).join(',');
   if(used.has(key)){const prefix=unusedPrefix(pictures.length,visible,used);if(prefix)order=[...prefix,...pictures.map((_,i)=>i).filter(i=>!prefix.includes(i))];key=order.slice(0,visible).join(',');}used.add(key);
-  const effect=(id:string)=>pool[(assetHash(id)+index)%pool.length],media=order.map(i=>autoFit?{...pictures[i],fit:((assetHash(pictures[i].id)+index)%2?'contain':'cover') as Picture['fit']}:pictures[i]),mapped=scenesForOrder(activeScenes,media).map(s=>({...s,effect:media.find(p=>p.id===s.imageId)?.kind==='video'?'none' as const:effect(s.imageId)}));
+  const effect=(id:string)=>pool[(assetHash(id)+index)%pool.length],media=order.map(i=>autoFit?{...pictures[i],fit:((assetHash(pictures[i].id)+index)%2?'contain':'cover') as Picture['fit']}:pictures[i]),mapped=matchSceneMedia(activeScenes,media).map(s=>({...s,effect:media.find(p=>p.id===s.imageId)?.kind==='video'?'none' as const:effect(s.imageId)}));
   const clips=intro.clips.map((c,i)=>{const id=c.picture?.id|| (c.sourcePictureId&&c.sourcePictureId!=='graphic'?c.sourcePictureId:media[i%media.length]?.id)||c.id;return {...c,picture:c.picture&&autoFit?{...c.picture,fit:((assetHash(id)+index)%2?'contain':'cover') as Picture['fit']}:c.picture,effect:(c.picture||media.find(p=>p.id===id))?.kind==='video'?'none' as const:effect(id)};});
   return {pictures:media,scenes:mapped,intro:{...intro,sound:false,clips},zoom:true,motionStrength:.12,transitionDuration:.3+(index%5)*.1,transition:transitions[index%transitions.length]};
  });
