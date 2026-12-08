@@ -23,11 +23,8 @@ export function normalizeBatchVoices(raw:unknown):BatchVoices{
   result[id]={text,footer:normalizeTemplateFooter(v.footer),scriptMode:v.scriptMode==='custom'?'custom':'shared',script:v.script,title:v.title,mode:v.scriptMode==='custom'&&v.mode==='shared'?'vieneu':v.mode,voice:String(v.voice||'').slice(0,200),speed:Number.isFinite(v.speed)?Math.max(.75,Math.min(1.5,v.speed)):1,audio:v.audio,name:typeof v.name==='string'?v.name.slice(0,200):undefined,generatedKey:typeof v.generatedKey==='string'?v.generatedKey:undefined};
  }return result;
 }
-// Narration occupies the whole output, including intro; body media fills only the remaining time.
-export function narrationScenes(scenes:Scene[],seconds:number,intro:number){
- if(seconds<=intro+.1)throw Error(`Lời đọc (${seconds.toFixed(1)} giây) cần dài hơn intro (${intro.toFixed(1)} giây). Hãy rút ngắn hoặc tắt intro.`);
- const result=fitTiming(scenes,seconds-intro);if(result.length)result[result.length-1].duration=seconds-intro-result.slice(0,-1).reduce((n,s)=>n+s.duration,0);return result;
-}
+// Scene floors apply to shared and per-template narration.
+export function narrationScenes(scenes:Scene[],seconds:number,intro:number){return fitTiming(scenes,seconds-intro);}
 function unusedPrefix(size:number,length:number,used:Set<string>):number[]|null{
  const prefix:number[]=[];function visit():number[]|null{if(prefix.length===length)return used.has(prefix.join(','))?null:[...prefix];for(let i=0;i<size;i++)if(!prefix.includes(i)){prefix.push(i);const found=visit();if(found)return found;prefix.pop();}return null;}return visit();
 }
