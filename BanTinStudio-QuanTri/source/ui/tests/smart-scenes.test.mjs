@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {smartSceneTiming,matchSceneMedia} from '../lib/smart-scenes.mjs';
+const original=[{id:'s',imageId:'old',text:Array(68).fill('word').join(' '),duration:34}];
+const baseline=[8,6.5,6.5,6.5,6.5].map((duration,i)=>({...original[0],id:'s'+i,duration}));
+const words=Array.from({length:68},(_,i)=>({text:(i+1)%14===0?'word.':'word',start:i*.5,end:i*.5+.35}));
+const result=smartSceneTiming(original,baseline,[{id:'c',start:0,end:34,text:original[0].text,words}]);let time=0;const cuts=result.map(s=>time+=s.duration);
+assert.equal(result[0].duration,8);assert(result.slice(1).every(s=>s.duration>=5&&s.duration<=8));assert(Math.abs(time-34)<1e-8);assert(cuts.some(t=>Math.abs(t-20.925)<.001));assert.equal(result.map(s=>s.text).join(' '),original[0].text);
+const pics=[{id:'rail',name:'duong-ray-cuu-nguoi.mp4'},{id:'award',name:'image123.png',description:'ông Nhơn nhận giấy khen'}];
+const scenes=[{id:'1',text:'Ông Nhơn nhận giấy khen',imageId:'rail',duration:8}];
+assert.equal(matchSceneMedia(scenes,pics)[0].imageId,'award');assert.equal(matchSceneMedia([{...scenes[0],mediaLocked:true}],pics)[0].imageId,'rail');assert.equal(matchSceneMedia([{...scenes[0],text:'không phù hợp'}],pics)[0].imageId,'rail');
+assert.equal(scenes[0].imageId,'rail');console.log('PASS smart scene timing and media matching');
