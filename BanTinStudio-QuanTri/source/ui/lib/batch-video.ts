@@ -1,9 +1,8 @@
-import {matchSceneMedia} from './smart-scenes.mjs';
 import {normalizeTemplateFooter,type TemplateFooter} from './template-footer';
 import {normalizeTemplateText,type TemplateText} from './template-text';
 import type {Picture,Scene} from './news';
 import type {IntroConfig,IntroEffect} from './intro';
-import {shuffledMedia,scenesForOrder} from './media-order';
+import {shuffledMedia,playbackSceneOrder} from './media-order';
 import {fitTiming} from './news';
 import {imageEffects,type Motion,type Transition} from './video-options';
 export type BatchVoice={mode:'shared'|'vieneu'|'upload';voice:string;speed:number;audio?:string;name?:string;generatedKey?:string;scriptMode?:'shared'|'custom';script?:string;title?:string;text?:TemplateText;footer?:TemplateFooter};
@@ -32,9 +31,8 @@ function unusedPrefix(size:number,length:number,used:Set<string>):number[]|null{
 export function batchVisuals(pictures:Picture[],scenes:Scene[],intro:IntroConfig,count:number,random:()=>number=Math.random,perVideoScenes?:Scene[][],autoFit=false){
  const used=new Set<string>(),pool=shuffledMedia(imageEffects.map(e=>e.id),random),transitions:Transition[]=['fade','fade','wipe','fade'];
  return Array.from({length:count},(_,index)=>{
-  const activeScenes=perVideoScenes?.[index]||scenes,visible=Math.min(activeScenes.length,pictures.length);let order=shuffledMedia(pictures.map((_,i)=>i),random),key=order.slice(0,visible).join(',');
-  if(used.has(key)){const prefix=unusedPrefix(pictures.length,visible,used);if(prefix)order=[...prefix,...pictures.map((_,i)=>i).filter(i=>!prefix.includes(i))];key=order.slice(0,visible).join(',');}used.add(key);
-  const effect=(id:string)=>pool[(assetHash(id)+index)%pool.length],media=order.map(i=>autoFit?{...pictures[i],fit:((assetHash(pictures[i].id)+index)%2?'contain':'cover') as Picture['fit']}:pictures[i]),mapped=matchSceneMedia(activeScenes,media).map(s=>({...s,effect:media.find(p=>p.id===s.imageId)?.kind==='video'?'none' as const:effect(s.imageId)}));
+  const activeScenes=perVideoScenes?.[index]||scenes;
+  const effect=(id:string)=>pool[(assetHash(id)+index)%pool.length],media=pictures.map(p=>autoFit?{...p,fit:((assetHash(p.id)+index)%2?'contain':'cover') as Picture['fit']}:p),mapped=playbackSceneOrder(activeScenes,media).map(s=>({...s,effect:media.find(p=>p.id===s.imageId)?.kind==='video'?'none' as const:effect(s.imageId)}));
   const clips=intro.clips.map((c,i)=>{const id=c.picture?.id|| (c.sourcePictureId&&c.sourcePictureId!=='graphic'?c.sourcePictureId:media[i%media.length]?.id)||c.id;return {...c,picture:c.picture&&autoFit?{...c.picture,fit:((assetHash(id)+index)%2?'contain':'cover') as Picture['fit']}:c.picture,effect:(c.picture||media.find(p=>p.id===id))?.kind==='video'?'none' as const:effect(id)};});
   return {pictures:media,scenes:mapped,intro:{...intro,sound:false,clips},zoom:true,motionStrength:.12,transitionDuration:.3+(index%5)*.1,transition:transitions[index%transitions.length]};
  });
