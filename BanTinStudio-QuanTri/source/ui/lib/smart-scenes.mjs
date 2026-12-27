@@ -35,10 +35,10 @@ export function matchSceneMedia(scenes,pictures) {
   if(!pictures.length)return scenes;
   const docs=pictures.map(p=>({p,terms:new Set(smartMediaTerms(p.name+' '+(p.description||'')))})),uses=new Map();
   return scenes.map(scene=>{
-    if(scene.mediaLocked&&pictures.some(p=>p.id===scene.imageId))return {...scene,mediaMatchReason:'Bạn đã chọn · giữ nguyên'};
+    if(scene.mediaLocked&&pictures.some(p=>p.id===scene.imageId))return {...scene,mediaLockSceneId:scene.id,mediaMatchReason:'Bạn đã chọn · giữ nguyên'};
     const query=[...new Set(smartMediaTerms(scene.text))];let best=null;
     for(const doc of docs){const shared=query.filter(t=>doc.terms.has(t));const score=shared.reduce((n,t)=>n+Math.log(1+docs.length/(1+docs.filter(d=>d.terms.has(t)).length)),0);if(score>0){const rank=score/(1+(uses.get(doc.p.id)||0)*.15);if(!best||rank>best.rank)best={id:doc.p.id,rank,shared};}}
     if(!best)return {...scene,mediaMatchReason:'Chưa đủ từ khóa · cần kiểm tra tư liệu'};
-    uses.set(best.id,(uses.get(best.id)||0)+1);return {...scene,imageId:best.id,mediaLocked:true,mediaMatchReason:'Khớp từ khóa: '+best.shared.slice(0,5).join(', ')};
+    uses.set(best.id,(uses.get(best.id)||0)+1);return {...scene,imageId:best.id,mediaLocked:true,mediaLockSceneId:scene.id,mediaMatchReason:'Khớp từ khóa: '+best.shared.slice(0,5).join(', ')};
   });
 }
