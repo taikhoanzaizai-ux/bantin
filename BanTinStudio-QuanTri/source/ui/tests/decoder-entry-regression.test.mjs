@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
+const base=new URL('../../../web/assets/',import.meta.url);
+const main=fs.readFileSync(new URL('index-qbt-1-13-61.js',base),'utf8');
+const decoder=fs.readFileSync(new URL('src-qbt-1-13-61.js',base),'utf8');
+const helpers=fs.readFileSync(new URL('qbt-module-helpers.js',base),'utf8');
+assert.ok(main.includes('import(`./src-qbt-1-13-61.js`)'));
+assert.ok(!main.includes('src-qS80XwTX.js'));
+assert.ok(decoder.startsWith('import{n as e,t}from"./qbt-module-helpers.js";'));
+assert.ok(!decoder.includes('index-C2xQft8f.js'));
+assert.ok(!helpers.includes('document'));assert.ok(!helpers.includes('createRoot'));
+const context=vm.createContext({});vm.runInContext(helpers.replace('export{c as n,o as t};','globalThis.commonJS=o;globalThis.toESM=c;'),context);
+let calls=0;const get=context.commonJS(exports=>{calls++;exports.value=42});assert.equal(get().value,42);assert.equal(get().value,42);assert.equal(calls,1);assert.equal(context.toESM(get()).default.value,42);
+console.log('PASS: decoder has no application-entry dependency; shared module helpers preserve behavior');
