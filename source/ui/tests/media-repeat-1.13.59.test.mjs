@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const bundle=fs.readFileSync(process.argv[2]||new URL('../../../web/assets/index-qbt-1-13-59.js',import.meta.url),'utf8');
+const ctx=vm.createContext({});
+vm.runInContext(bundle.slice(0,bundle.indexOf('function makeMediaEditPreview')),ctx);
+const pictures=Array.from({length:11},(_,i)=>({id:'p'+i,name:'media'+i}));
+const words=Array.from({length:240},(_,i)=>'word'+i).join(' ');
+const original=[{id:'s0',text:words,imageId:'p0',duration:90,mediaLocked:true}];
+const timed=ctx.boundedSceneTiming(original,90);
+assert.equal(timed.filter(s=>s.mediaLocked).length,1);
+assert.equal(timed[0].duration,8);
+assert.ok(timed.slice(1).every(s=>s.duration>=5-1e-8&&s.duration<=8+1e-8));
+assert.ok(Math.abs(timed.reduce((n,s)=>n+s.duration,0)-90)<1e-7);
+assert.equal(timed.map(s=>s.text).join(' '),words);
+const playback=ctx.playbackSceneOrder(timed,pictures);
+assert.equal(new Set(playback.map(s=>s.imageId)).size,11);
+assert.equal(original[0].id,'s0');
+const legacy=Array.from({length:18},(_,i)=>({id:'s'+i,imageId:'p0',mediaLocked:true}));
+assert.deepEqual(Array.from(ctx.playbackSceneOrder(legacy,pictures),s=>s.imageId),legacy.map((_,i)=>pictures[i%11].id));
+const deliberate=legacy.map(s=>({...s,mediaLockSceneId:s.id}));
+assert.ok(ctx.playbackSceneOrder(deliberate,pictures).every(s=>s.imageId==='p0'&&s.mediaLocked));
+const again=ctx.boundedSceneTiming(timed,90);
+assert.equal(again.filter(s=>s.mediaLocked).length,1);
+for(let duration=13;duration<=180;duration+=.5){
+ const rows=ctx.boundedSceneTiming(original,duration);
+ assert.equal(rows[0].duration,8);
+ assert.ok(rows.slice(1).every(s=>s.duration>=5-1e-7&&s.duration<=8+1e-7));
+ assert.ok(new Set(ctx.playbackSceneOrder(rows,pictures).map(s=>s.imageId)).size>1);
+}
+const retimedLegacy=ctx.boundedSceneTiming(legacy.map((s,i)=>({...s,text:'word '+i,duration:6})),90);
+assert.equal(retimedLegacy.filter(s=>s.mediaLocked).length,0);
+assert.ok(bundle.includes('onEditChange:setMediaEditingId'));
+assert.ok(bundle.includes('onClose:closeMediaEditor'));
+assert.ok(bundle.includes('Xem toàn bộ bản tin'));
+assert.ok(bundle.includes('Khôi phục thứ tự tư liệu'));
+console.log('PASS: timing, single-lock inheritance, 11 media rotation, legacy repair, deliberate pins, repeated retiming, preview exit');
